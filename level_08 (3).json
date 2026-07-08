@@ -1,0 +1,7 @@
+{"cols":5,"rows":5,"tiles":[
+  {"id":"a1","x":2,"y":0,"dir":"up"},
+  {"id":"a2","x":0,"y":2,"dir":"left"},
+  {"id":"a3","x":4,"y":2,"dir":"right"},
+  {"id":"a4","x":2,"y":4,"dir":"down"},
+  {"id":"a5","x":2,"y":2,"dir":"right"}
+]}

@@ -1,0 +1,20 @@
+import 'arrow_tile.dart';
+
+class AeroLevel {
+  final int cols;
+  final int rows;
+  final List<ArrowTile> tiles;
+
+  AeroLevel({required this.cols, required this.rows, required this.tiles});
+
+  factory AeroLevel.fromJson(Map<String, dynamic> json) {
+    final tilesJson = json['tiles'] as List<dynamic>;
+    return AeroLevel(
+      cols: json['cols'] as int,
+      rows: json['rows'] as int,
+      tiles: tilesJson
+          .map((t) => ArrowTile.fromJson(t as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}

@@ -1,0 +1,80 @@
+name: Build Android APK & AAB
+
+# Runs automatically on every push to main, and can also be triggered
+# manually from the Actions tab in GitHub ("Run workflow" button).
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.0'
+          channel: 'stable'
+
+      # This repo intentionally does NOT commit the android/ platform
+      # folder (it's boilerplate/binary-heavy). We generate it fresh
+      # here every build, then flutter_launcher_icons fills in all the
+      # icon sizes from assets/icon/app_icon.png.
+      - name: Generate Android platform files
+        run: flutter create --platforms=android --org com.duapp.puzzle --project-name dual_puzzle_app .
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Generate launcher icons
+        run: dart run flutter_launcher_icons
+
+      - name: Patch build.gradle for release signing
+        run: python3 scripts/patch_gradle_signing.py
+
+      # --- Optional: release signing -------------------------------
+      # If you've added the secrets below in your repo's Settings ->
+      # Secrets and variables -> Actions, this step decodes your
+      # upload keystore so the release build is properly signed
+      # (required before uploading to Google Play). If the secrets
+      # are not set, this step is skipped and the release build falls
+      # back to Flutter's debug signing (fine for local testing /
+      # internal sharing, NOT fine for a Play Store upload).
+      - name: Decode signing keystore (if configured)
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/app/upload-keystore.jks
+          cat > android/key.properties << EOF
+          storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
+          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
+          storeFile=upload-keystore.jks
+          EOF
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Build release App Bundle (required by Google Play)
+        run: flutter build appbundle --release
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Upload AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-aab
+          path: build/app/outputs/bundle/release/app-release.aab

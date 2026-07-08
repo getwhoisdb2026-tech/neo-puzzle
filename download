@@ -1,0 +1,25 @@
+# Generated platform folders (CI regenerates these; you can also
+# generate them locally with `flutter create --platforms=android .`)
+/android/
+/ios/
+/build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+
+# Keystore / signing secrets — NEVER commit these.
+android/key.properties
+android/app/upload-keystore.jks
+*.jks
+*.keystore
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
