@@ -47,17 +47,25 @@ jobs:
       # Secrets and variables -> Actions, this step decodes your
       # upload keystore so the release build is properly signed
       # (required before uploading to Google Play). If the secrets
-      # are not set, this step is skipped and the release build falls
-      # back to Flutter's debug signing (fine for local testing /
-      # internal sharing, NOT fine for a Play Store upload).
+      # are not set, this step skips itself and the release build
+      # falls back to Flutter's debug signing (fine for local testing
+      # / internal sharing, NOT fine for a Play Store upload).
       - name: Decode signing keystore (if configured)
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/app/upload-keystore.jks
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "No ANDROID_KEYSTORE_BASE64 secret configured — skipping. Release will use Flutter's debug signing (fine for testing, not for Play Store upload)."
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/upload-keystore.jks
           cat > android/key.properties << EOF
-          storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
-          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
+          storePassword=$KEYSTORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
           storeFile=upload-keystore.jks
           EOF
 
